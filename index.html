@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flashcard Kids: History & Stats 📊</title>
+    <style>
+        :root {
+            --bg-blue: #E0F7FA;
+            --frame-color: #4DD0E1;
+            --btn-blue: #81D4FA;
+            --btn-green: #A5D6A7;
+            --text-main: #546E7A;
+            --error: #FFAB91;
+            --cat-yellow: #FFF9C4;
+        }
+
+        body {
+            font-family: 'Comic Sans MS', 'Tahoma', sans-serif;
+            background-color: var(--bg-blue);
+            background-image: radial-gradient(#B2EBF2 15%, transparent 15%);
+            background-size: 25px 25px;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: var(--text-main);
+        }
+
+        .container {
+            background: #ffffff;
+            padding: 30px;
+            border-radius: 40px;
+            width: 90%;
+            max-width: 600px; /* ขยายความกว้างนิดหน่อยเพื่อให้แสดงประวัติสวย */
+            text-align: center;
+            border: 8px dashed var(--frame-color);
+            box-shadow: 0 15px 0 rgba(77, 208, 225, 0.2);
+            position: relative;
+            max-height: 90vh;
+            overflow-y: auto; /* เผื่อเนื้อหายาว */
+        }
+
+        .container::after {
+            content: "☁️";
+            position: absolute;
+            top: -30px;
+            right: -15px;
+            font-size: 45px;
+            transform: rotate(15deg);
+        }
+
+        .screen { display: none; }
+        .active { display: block; animation: floatUp 0.5s ease-out; }
+
+        @keyframes floatUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h1, h2, h3 { color: #00BCD4; margin-bottom: 20px; text-shadow: 2px 2px #E0F7FA; }
+
+        input {
+            width: 80%; padding: 15px; margin: 10px 0;
+            border: 3px solid var(--frame-color); border-radius: 20px;
+            font-size: 16px; outline: none; color: var(--text-main); background: #F5FDFF;
+        }
+
+        button {
+            border: none; padding: 15px 25px; border-radius: 50px;
+            font-size: 18px; font-weight: bold; cursor: pointer; margin: 8px;
+            color: white; box-shadow: 0 5px 0 rgba(0,0,0,0.1); transition: all 0.2s;
+            width: 80%;
+        }
+
+        button:hover { transform: translateY(-3px); }
+        button:active { transform: translateY(2px); box-shadow: none; }
+        button:disabled { background: #CFD8DC !important; cursor: not-allowed; box-shadow: none; }
+
+        .btn-link {
+            background: none; color: #29B6F6; text-decoration: underline;
+            cursor: pointer; font-size: 16px; border: none; box-shadow: none; width: auto; margin-top: 10px;
+        }
+
+        .flashcard {
+            background: #ffffff; border: 4px solid var(--cat-yellow); border-radius: 30px;
+            padding: 30px; margin: 20px 0; box-shadow: inset 0 0 20px #fffde7;
+        }
+
+        .word { font-size: 3em; color: var(--text-main); font-weight: bold; margin-top: 10px; }
+        .translate { font-size: 1.8em; color: #F06292; font-weight: bold; display: none; margin-top: 15px; }
+        .score-display { font-size: 4.5em; color: var(--btn-blue); font-weight: bold; }
+        
+        #feedback-area { display: none; margin-top: 15px; background: #E1F5FE; padding: 15px; border-radius: 20px; }
+        #error-msg { color: var(--error); font-weight: bold; display: none; margin-bottom: 10px;}
+
+        /* --- Style สำหรับหน้าประวัติ --- */
+        .history-card {
+            background: #FAFAFA;
+            border: 2px solid #EEE;
+            border-radius: 15px;
+            margin-bottom: 15px;
+            padding: 10px;
+            text-align: left;
+        }
+        .hist-cat-title {
+            font-size: 1.2em;
+            color: var(--text-main);
+            border-bottom: 2px dashed var(--frame-color);
+            padding-bottom: 5px;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+        .hist-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            font-size: 0.9em;
+        }
+        .badge-play { background: #B3E5FC; padding: 2px 8px; border-radius: 10px; color: #0277BD; }
+        .badge-perfect { background: #C8E6C9; padding: 2px 8px; border-radius: 10px; color: #2E7D32; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="login-screen" class="screen active">
+        <h1>เข้าสู่ระบบ ☁️</h1>
+        <p>กรอกชื่อและรหัสผ่านนะจ๊ะ</p>
+        <p id="login-error" style="color:red; display:none;"></p>
+        <input type="text" id="login-user" placeholder="ชื่อผู้ใช้">
+        <input type="password" id="login-pass" placeholder="รหัสผ่าน">
+        <br>
+        <button style="background:var(--btn-blue)" onclick="doLogin()">เข้าสู่เกม 🚀</button>
+        <br>
+        <button class="btn-link" onclick="changeScreen('register-screen')">ยังไม่เป็นสมาชิก? สมัครเลย!</button>
+    </div>
+
+    <div id="register-screen" class="screen">
+        <h1>สมัครสมาชิกใหม่ ✨</h1>
+        <p id="reg-error" style="color:red; display:none;"></p>
+        <input type="text" id="reg-user" placeholder="ตั้งชื่อผู้ใช้">
+        <input type="password" id="reg-pass" placeholder="ตั้งรหัสผ่าน">
+        <input type="password" id="reg-confirm" placeholder="ยืนยันรหัสผ่าน">
+        <br>
+        <button style="background:var(--btn-green)" onclick="doRegister()">สมัครสมาชิก ✅</button>
+        <br>
+        <button class="btn-link" onclick="changeScreen('login-screen')">กลับไปหน้าเข้าสู่ระบบ</button>
+    </div>
+
+    <div id="category-screen" class="screen">
+        <h2 id="welcome-text">กรุณาเลือกหมวดหมู่ คุณ </h2>
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+            <button style="background:#FFAB91; width:auto;" onclick="selectCategory('สัตว์')">🦁 สัตว์</button>
+            <button style="background:#80CBC4; width:auto;" onclick="selectCategory('ผลไม้')">🍎 ผลไม้</button>
+            <button style="background:#CE93D8; width:auto;" onclick="selectCategory('อาชีพ')">👩‍⚕️ อาชีพ</button>
+            <button style="background:#FFF59D; width:auto; color:#8d6e63;" onclick="selectCategory('สิ่งของ')">🧸 สิ่งของ</button>
+        </div>
+        
+        <button style="background:#90CAF9; margin-top:15px;" onclick="showHistory()">📖 สถิติการเล่น</button>
+        
+        <button style="background:#B0BEC5; margin-top:5px;" onclick="logout()">ออกจากระบบ 🚪</button>
+    </div>
+
+    <div id="history-screen" class="screen">
+        <h2>สถิติการเล่น 📊</h2>
+        <div id="history-content" style="max-height: 400px; overflow-y: auto;">
+            </div>
+        <button style="background:var(--btn-blue)" onclick="changeScreen('category-screen')">กลับหน้าหลัก</button>
+    </div>
+
+    <div id="level-screen" class="screen">
+        <h2 id="level-title"></h2>
+        <button style="background:#4DD0E1" onclick="startGame('easy')">ด่านง่าย ⭐</button>
+        <button id="btn-medium" style="background:#26C6DA" onclick="startGame('medium')" disabled>ด่านปานกลาง ⭐⭐</button>
+        <button id="btn-hard" style="background:#00BCD4" onclick="startGame('hard')" disabled>ด่านยาก ⭐⭐⭐</button>
+        <br>
+        <button style="background:#B0BEC5" onclick="changeScreen('category-screen')">กลับ</button>
+    </div>
+
+    <div id="game-screen" class="screen">
+        <div id="progress" style="color: var(--frame-color); font-weight:bold;">ข้อที่ 1/5</div>
+        <div class="flashcard">
+            <div id="card-icon" style="font-size: 100px;">🐰</div>
+            <div id="card-word" class="word">RABBIT</div>
+            <div id="card-translate" class="translate">คำแปล</div>
+        </div>
+        <div id="action-buttons">
+            <button style="background:#81C784" onclick="handleAnswer(true)">จำได้ ✅</button>
+            <button style="background:#E57373" onclick="handleAnswer(false)">จำไม่ได้ ❌</button>
+        </div>
+        <div id="feedback-area">
+            <p id="feedback-text" style="font-size:1.2em; font-weight:bold; color:#455A64"></p>
+            <button onclick="nextQuestion()" style="background:var(--btn-blue)">ไปข้อต่อไป ➡️</button>
+        </div>
+    </div>
+
+    <div id="result-screen" class="screen">
+        <h3>ผลการเล่นจ้า</h3>
+        <p>หนูทำคะแนนได้</p>
+        <div id="final-score" class="score-display">0</div>
+        <p id="result-msg" style="color:#78909C; font-weight:bold;"></p>
+        <div id="result-buttons" style="display:flex; flex-direction:column; align-items:center; gap:10px;"></div>
+    </div>
+</div>
+
+<script>
+    // --- ตัวแปรระบบ ---
+    let currentUser = null;
+    let currentCategory = '';
+    let currentLevel = '';
+    let currentIdx = 0;
+    let score = 0;
+    let currentProgress = {};
+    let currentStats = {}; // เก็บสถิติ
+
+    // --- ข้อมูลคำศัพท์ ---
+    const vocabData = {
+        'สัตว์': {
+            'easy': [{en:'Cat', th:'แมว', icon:'🐱'}, {en:'Dog', th:'สุนัข', icon:'🐶'}, {en:'Pig', th:'หมู', icon:'🐷'}, {en:' Bird', th:'นก', icon:'🐦'}, {en:'Ant', th:'มด', icon:'🐜'}],
+            'medium': [{en:'Rabbit', th:'กระต่าย', icon:'🐰'}, {en:'Tiger', th:'เสือ', icon:'🐯'}, {en:'Monkey', th:'ลิง', icon:'🐵'}, {en:'Zebra', th:'ม้าลาย', icon:'🦓'}, {en:'Snake', th:'งู', icon:'🐍'}],
+            'hard': [{en:'Kangaroo', th:'จิงโจ้', icon:' 🦘'}, {en:'Crocodile', th:'จระเข้', icon:'🐊'}, {en:'Giraffe', th:'ยีราฟ', icon:'🦒'}, {en:'Dolphin', th:'โลมา', icon:'🐬'}, {en:'Squirrel', th:'กระรอก', icon:'🐿️'}]
+        },
+        'ผลไม้': {
+            'easy': [{en:'Orange', th:'ส้ม', icon:'🍊'}, {en:'Kiwi', th:'กีวี่', icon:'🥝'}, {en:'Lime', th:'มะนาว', icon:'🍋'}, {en:'Banana', th:'กล้วย', icon:'🍌'}, {en:'Corn', th:'ข้าวโพด', icon:'🌽'}],
+            'medium': [{en:'Apple', th:'แอปเปิ้ล', icon:'🍎'}, {en:'Mango', th:'มะม่วง', icon:'🥭'}, {en:'Orange', th:'ส้ม', icon:'🍊'}, {en:'Grape', th:'องุ่น', icon:'🍇'}, {en:'Mango', th:'มะม่วง', icon:'🥭'}],
+            'hard': [{en:'Watermelon', th:'แตงโม', icon:'🍉'}, {en:'Strawberry', th:'สตรอว์เบอร์รี', icon:'🍓'}, {en:'Pineapple', th:'สับปะรด', icon:'🍍'}, {en:'Durian', th:'ทุเรียน', icon:'🍈'}, {en:'Mangosteen', th:'มังคุด', icon:'🟣'}]
+        },
+        'อาชีพ': {
+            'easy': [{en:'Teacher', th:'ครู', icon:' 👩‍🏫'}, {en:'Farmer', th:'ชาวนา', icon:'👨‍🌾'}, {en:'Nurse', th:'พยาบาล', icon:'👩‍⚕️'}, {en:'Singer', th:'นักร้อง', icon:'🎤'}, {en:'Police', th:'ตำรวจ', icon:'👮'}],
+            'medium': [{en:'Doctor', th:'คุณหมอ', icon:'👨‍⚕️'}, {en:'Chef', th:'พ่อครัว', icon:'👨‍🍳'}, {en:'Dentist', th:'หมอฟัน', icon:'🦷'}, {en:'Pilot', th:'นักบิน', icon:'👨‍✈️'}, {en:'Artist', th:'ศิลปิน', icon:'🎨'}],
+            'hard': [{en:'Astronaut', th:'นักบินอวกาศ', icon:'👨‍🚀'}, {en:'Scientist', th:'นักวิทยาศาสตร์', icon:'👨‍🔬'}, {en:'Engineer', th:'วิศวกร', icon:'👷'}, {en:'Firefighter', th:'นักดับเพลิง', icon:'👨‍🚒'}, {en:'Architect', th:'สถาปนิก', icon:'🏗️'}]
+        },
+        'สิ่งของ': {
+            'easy': [{en:'Pen', th:'ปากกา', icon:'🖊️'}, {en:'Cup', th:'แก้วน้ำ', icon:'🥤'}, {en:'Fan', th:'พัดลม', icon:'🌀'}, {en:'Bed', th:'เตียง', icon:'🛏️'}, {en:'Bag', th:'กระเป๋า', icon:'👜'}],
+            'medium': [{en:'Pencil', th:'ดินสอ', icon:'✏️'}, {en:'Eraser', th:'ยางลบ', icon:'🧽'}, {en:'Window', th:'หน้าต่าง', icon:'🪟'}, {en:'Mirror', th:'กระจก', icon:'🪞'}, {en:'Hammer', th:'ค้อน', icon:'🔨'}],
+            'hard': [{en:'Computer', th:'คอมพิวเตอร์', icon:'💻'}, {en:'Clock', th:'นาฬิกา', icon:'🕒'}, {en:'Television', th:'โทรทัศน์', icon:'📺'}, {en:'Refrigerator', th:'ตู้เย็น', icon:'🧊'}, {en:'Umbrella', th:'ร่ม', icon:'☂️'}]
+        }
+    };
+
+    // --- DB Helper Functions ---
+    function getUsersDB() { return JSON.parse(localStorage.getItem('kidApp_users')) || {}; }
+    function getProgressDB() { return JSON.parse(localStorage.getItem('kidApp_progress')) || {}; }
+    function getStatsDB() { return JSON.parse(localStorage.getItem('kidApp_stats')) || {}; }
+
+    // ฟังก์ชันสร้างโครงสร้างสถิติเริ่มต้น
+    function createInitialStats() {
+        let stats = {};
+        for (let cat in vocabData) {
+            stats[cat] = {
+                'easy': { played: 0, perfect: 0 },
+                'medium': { played: 0, perfect: 0 },
+                'hard': { played: 0, perfect: 0 }
+            };
+        }
+        return stats;
+    }
+
+    // --- สมัครสมาชิก ---
+    function doRegister() {
+        const u = document.getElementById('reg-user').value.trim();
+        const p = document.getElementById('reg-pass').value.trim();
+        const c = document.getElementById('reg-confirm').value.trim();
+        const err = document.getElementById('reg-error');
+
+        if(u === "" || p === "") { err.innerText = "กรอกให้ครบนะจ๊ะ"; err.style.display = "block"; return; }
+        if(p !== c) { err.innerText = "รหัสไม่ตรงกัน"; err.style.display = "block"; return; }
+
+        let users = getUsersDB();
+        if(users[u]) { err.innerText = "ชื่อนี้มีคนใช้แล้ว"; err.style.display = "block"; return; }
+
+        users[u] = p;
+        localStorage.setItem('kidApp_users', JSON.stringify(users));
+
+        // สร้าง Save Progress
+        let allProgress = getProgressDB();
+        allProgress[u] = { 'สัตว์': 1, 'ผลไม้': 1, 'อาชีพ': 1, 'สิ่งของ': 1 };
+        localStorage.setItem('kidApp_progress', JSON.stringify(allProgress));
+
+        // สร้าง Save Stats (ใหม่!)
+        let allStats = getStatsDB();
+        allStats[u] = createInitialStats();
+        localStorage.setItem('kidApp_stats', JSON.stringify(allStats));
+
+        alert("สมัครสำเร็จ!");
+        changeScreen('login-screen');
+    }
+
+    // --- เข้าสู่ระบบ ---
+    function doLogin() {
+        const u = document.getElementById('login-user').value.trim();
+        const p = document.getElementById('login-pass').value.trim();
+        const err = document.getElementById('login-error');
+        let users = getUsersDB();
+
+        if(users[u] && users[u] === p) {
+            currentUser = u;
+            // โหลด Progress
+            let allProgress = getProgressDB();
+            currentProgress = allProgress[u];
+            // โหลด Stats
+            let allStats = getStatsDB();
+            currentStats = allStats[u] || createInitialStats(); // กันเหนียวถ้าเป็น User เก่า
+
+            document.getElementById('welcome-text').innerText = "สวัสดี! " + currentUser + " (กรุณาเลือกหมวดหมู่)";
+            changeScreen('category-screen');
+            document.getElementById('login-pass').value = "";
+            err.style.display = "none";
+        } else {
+            err.innerText = "ชื่อหรือรหัสผิดจ้า"; err.style.display = "block";
+        }
+    }
+
+    function logout() { currentUser = null; changeScreen('login-screen'); }
+
+    // --- ระบบนำทางและเกม ---
+    function changeScreen(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        if(id === 'level-screen') updateLevelBtns();
+    }
+
+    function selectCategory(cat) {
+        currentCategory = cat;
+        document.getElementById('level-title').innerText = "หมวด " + cat;
+        changeScreen('level-screen');
+    }
+
+    function updateLevelBtns() {
+        let p = currentProgress[currentCategory];
+        document.getElementById('btn-medium').disabled = p < 2;
+        document.getElementById('btn-hard').disabled = p < 3;
+    }
+
+    function startGame(level) {
+        currentLevel = level; currentIdx = 0; score = 0;
+        changeScreen('game-screen'); showQuestion();
+    }
+
+    function showQuestion() {
+        document.getElementById('action-buttons').style.display = 'block';
+        document.getElementById('feedback-area').style.display = 'none';
+        const item = vocabData[currentCategory][currentLevel][currentIdx];
+        document.getElementById('progress').innerText = `ข้อที่ ${currentIdx + 1}/5`;
+        document.getElementById('card-icon').innerText = item.icon;
+        document.getElementById('card-word').innerText = item.en.toUpperCase();
+        document.getElementById('card-translate').style.display = 'none';
+    }
+
+    function handleAnswer(isCorrect) {
+        if(isCorrect) score++;
+        const item = vocabData[currentCategory][currentLevel][currentIdx];
+        document.getElementById('action-buttons').style.display = 'none';
+        document.getElementById('feedback-area').style.display = 'block';
+        document.getElementById('card-translate').innerText = `แปลว่า: ${item.th}`;
+        document.getElementById('card-translate').style.display = 'block';
+        document.getElementById('feedback-text').innerText = isCorrect ? "เก่งมากเลย! 🌟" : "สู้ๆ นะคนเก่ง ✌️";
+    }
+
+    function nextQuestion() {
+        currentIdx++;
+        if(currentIdx < 5) showQuestion(); else showResult();
+    }
+
+    function showResult() {
+        document.getElementById('final-score').innerText = `${score} / 5`;
+        let msg = "";
+        const btnContainer = document.getElementById('result-buttons');
+        btnContainer.innerHTML = "";
+
+        // --- อัปเดต Stats (สถิติ) ---
+        // ตรวจสอบโครงสร้างก่อนบันทึก (กัน error)
+        if(!currentStats[currentCategory]) currentStats[currentCategory] = {};
+        if(!currentStats[currentCategory][currentLevel]) currentStats[currentCategory][currentLevel] = {played:0, perfect:0};
+        
+        // 1. เพิ่มจำนวนครั้งที่เล่น
+        currentStats[currentCategory][currentLevel].played++;
+        
+        if(score === 5) {
+            msg = "ผ่านด่านแล้ว เก่งที่สุด! 🎉";
+            // 2. เพิ่มจำนวนครั้งที่ได้เต็ม
+            currentStats[currentCategory][currentLevel].perfect++;
+
+            // อัปเดต Progress
+            if(currentLevel === 'easy' && currentProgress[currentCategory] == 1) currentProgress[currentCategory] = 2;
+            else if(currentLevel === 'medium' && currentProgress[currentCategory] == 2) currentProgress[currentCategory] = 3;
+
+            // ปุ่มไปต่อ
+            if(currentLevel === 'easy') btnContainer.innerHTML += `<button style="background:#26C6DA;" onclick="startGame('medium')">ไปด่านปานกลาง ⏩</button>`;
+            else if(currentLevel === 'medium') btnContainer.innerHTML += `<button style="background:#00BCD4;" onclick="startGame('hard')">ไปด่านยาก 🔥</button>`;
+            else msg = "สุดยอด! พิชิตทุกด่านแล้ว 🏆";
+        } else {
+            msg = "พยายามอีกนิดนะ! 🎈";
+            btnContainer.innerHTML += `<button style="background:#FFAB91;" onclick="startGame('${currentLevel}')">ลองใหม่ 🔄</button>`;
+        }
+
+        // บันทึกทั้งหมดลง LocalStorage
+        let allProgress = getProgressDB();
+        allProgress[currentUser] = currentProgress;
+        localStorage.setItem('kidApp_progress', JSON.stringify(allProgress));
+
+        let allStats = getStatsDB();
+        allStats[currentUser] = currentStats;
+        localStorage.setItem('kidApp_stats', JSON.stringify(allStats));
+
+        document.getElementById('result-msg').innerText = msg;
+        btnContainer.innerHTML += `<button style="background:#B0BEC5;" onclick="changeScreen('category-screen')">กลับหน้าหลัก 🏠</button>`;
+        changeScreen('result-screen');
+    }
+
+    // --- ฟังก์ชันแสดงหน้าประวัติ (ใหม่!) ---
+    function showHistory() {
+        const container = document.getElementById('history-content');
+        container.innerHTML = ""; // เคลียร์ของเก่า
+
+        // วนลูปแสดงข้อมูลทีละหมวด
+        for (let cat in vocabData) {
+            let catStats = currentStats[cat] || { 'easy':{played:0, perfect:0}, 'medium':{played:0, perfect:0}, 'hard':{played:0, perfect:0} };
+            
+            let html = `
+                <div class="history-card">
+                    <div class="hist-cat-title">${cat}</div>
+                    <div class="hist-row">
+                        <span>⭐ ด่านง่าย</span>
+                        <span>
+                            <span class="badge-play">เล่น ${catStats.easy.played}</span>
+                            <span class="badge-perfect">เต็ม ${catStats.easy.perfect}</span>
+                        </span>
+                    </div>
+                    <div class="hist-row">
+                        <span>⭐⭐ ปานกลาง</span>
+                        <span>
+                            <span class="badge-play">เล่น ${catStats.medium.played}</span>
+                            <span class="badge-perfect">เต็ม ${catStats.medium.perfect}</span>
+                        </span>
+                    </div>
+                    <div class="hist-row">
+                        <span>⭐⭐⭐ ยาก</span>
+                        <span>
+                            <span class="badge-play">เล่น ${catStats.hard.played}</span>
+                            <span class="badge-perfect">เต็ม ${catStats.hard.perfect}</span>
+                        </span>
+                    </div>
+                </div>
+            `;
+            container.innerHTML += html;
+        }
+        changeScreen('history-screen');
+    }
+</script>
+
+</body>
+</html>
